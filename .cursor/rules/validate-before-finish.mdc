@@ -1,0 +1,12 @@
+---
+description: Run production build and tests before treating Merchkit code as finished.
+alwaysApply: true
+---
+
+# Validate before finish
+
+Do not claim a code change is done, and do not tell the user to deploy, until a fresh `npm run build` has passed after the last edit.
+
+- `npm run typecheck` is not enough. Deploy uses `react-router build`, which rejects client imports of server-only modules (`db.server`, `*.server.ts`, `app/platform/jobs.ts`).
+- If UI needs a helper from a server file, extract it into a module with no server imports.
+- Run relevant tests, then `npm run build`. Fix failures before handing off.

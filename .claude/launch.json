@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "merchkit-control",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "SHOPIFY_APP_URL=http://localhost:3055 SHOPIFY_API_KEY=local-control-qa SHOPIFY_API_SECRET=local-control-qa SCOPES=read_products exec npx vite dev --port 3055"
+      ],
+      "port": 3055
+    }
+  ]
+}

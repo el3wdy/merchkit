@@ -1,0 +1,384 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:dev.sqlite"
+}
+
+model Session {
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+model ShopSetting {
+  shop      String   @id
+  data      String
+  updatedAt DateTime @updatedAt
+}
+
+model JobRun {
+  id              String    @id @default(cuid())
+  shop            String
+  featureId       String
+  status          String
+  message         String?
+  cursor          Int       @default(0)
+  cursorGid       String?
+  cancelRequested Boolean   @default(false)
+  attemptCount    Int       @default(0)
+  maxAttempts     Int       @default(3)
+  leaseToken      String?
+  leaseExpiresAt  DateTime?
+  log             String    @default("")
+  startedAt       DateTime  @default(now())
+  finishedAt      DateTime?
+
+  @@index([shop, featureId, startedAt])
+  @@index([status])
+  @@index([status, leaseExpiresAt])
+}
+
+model ProductRecord {
+  id               String    @id @default(cuid())
+  shop             String
+  gid              String
+  handle           String
+  title            String    @default("")
+  status           String
+  published        Boolean   @default(true)
+  vendor           String    @default("")
+  productType      String    @default("")
+  snapshot         String
+  contentHash      String
+  shopifyUpdatedAt DateTime?
+  archived         Boolean   @default(false)
+  locked           Boolean   @default(false)
+  available        Boolean   @default(true)
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([shop, gid])
+  @@index([shop, status])
+  @@index([shop, archived])
+  @@index([shop, contentHash])
+}
+
+model CollectionRecord {
+  id               String    @id @default(cuid())
+  shop             String
+  gid              String
+  handle           String
+  title            String    @default("")
+  productGids      String
+  locked           Boolean   @default(false)
+  shopifyUpdatedAt DateTime?
+  archived         Boolean   @default(false)
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([shop, gid])
+  @@index([shop, handle])
+}
+
+model ProductAttribute {
+  id              String @id @default(cuid())
+  shop            String
+  productGid      String
+  attribute       String
+  normalizedValue String
+  originalValue   String
+  source          String
+  confidence      Float
+
+  @@index([shop, attribute, normalizedValue])
+  @@index([shop, productGid])
+}
+
+model Relationship {
+  id                String   @id @default(cuid())
+  shop              String
+  sourceGid         String
+  targetGid         String
+  type              String
+  status            String
+  relevance         Float    @default(0)
+  compatibility     Float    @default(0)
+  relationshipScore Float    @default(0)
+  confidence        Float    @default(0)
+  evidenceJson      String   @default("[]")
+  conflictsJson     String   @default("[]")
+  locked            Boolean  @default(false)
+  origin            String   @default("auto")
+  position          Int      @default(0)
+  updatedAt         DateTime @updatedAt
+
+  @@unique([shop, sourceGid, targetGid, type])
+  @@index([shop, sourceGid, status])
+  @@index([shop, targetGid])
+}
+
+model MerchantSignal {
+  id        String   @id @default(cuid())
+  shop      String
+  sourceGid String
+  targetGid String
+  type      String
+  action    String
+  createdAt DateTime @default(now())
+
+  @@index([shop, sourceGid])
+}
+
+model ManagedMetafield {
+  id        String   @id @default(cuid())
+  shop      String
+  namespace String
+  key       String
+  ownerType String
+  definitionId String?
+  createdAt DateTime @default(now())
+
+  @@unique([shop, namespace, key, ownerType])
+}
+
+model WebhookEvent {
+  id               String    @id @default(cuid())
+  shop             String
+  topic            String
+  webhookId        String
+  resourceGid      String?
+  payload          String
+  shopifyUpdatedAt DateTime?
+  status           String    @default("pending")
+  receivedAt       DateTime  @default(now())
+  processedAt      DateTime?
+  error            String?
+  retryCount       Int       @default(0)
+  claimedAt        DateTime?
+  leaseToken       String?
+  leaseExpiresAt   DateTime?
+  nextAttemptAt    DateTime?
+  changedFields    String?
+
+  @@unique([shop, webhookId])
+  @@index([shop, status, receivedAt])
+  @@index([shop, resourceGid])
+  @@index([status, nextAttemptAt, leaseExpiresAt])
+}
+
+model ShopSyncState {
+  shop              String    @id
+  initialSyncStatus String    @default("pending")
+  lastWebhookAt     DateTime?
+  lastReconcileAt   DateTime?
+  webhookHealth     String    @default("unknown")
+  updatedAt         DateTime  @updatedAt
+}
+
+model Plan {
+  id                String  @id @default(cuid())
+  handle            String  @unique
+  name              String
+  sortOrder         Int     @default(0)
+  monthlyPriceCents Int     @default(0)
+  currency          String  @default("USD")
+  trialDays         Int     @default(14)
+  limitsJson        String  @default("{}")
+  featuresJson      String  @default("{}")
+  active            Boolean @default(true)
+}
+
+model ShopAccount {
+  id                        String?   @unique @default(cuid())
+  shop                      String    @id
+  name                      String    @default("")
+  email                     String?
+  ownerName                 String?
+  country                   String?
+  currency                  String?
+  shopifyStoreGid           String?
+  storeUrl                  String?
+  planId                    String?
+  subscriptionStatus        String    @default("trial")
+  serviceStatus             String    @default("active")
+  publishEnabled            Boolean   @default(true)
+  webhookProcessingEnabled  Boolean   @default(true)
+  trialEndsAt               DateTime?
+  cancelledAt               DateTime?
+  pausedAt                  DateTime?
+  customLimitsJson          String?
+  customPriceCents          Int?
+  isInternal                Boolean   @default(false)
+  isTest                    Boolean   @default(false)
+  installedAt               DateTime  @default(now())
+  uninstalledAt             DateTime?
+  lastActivityAt            DateTime?
+  assignedStaffId           String?
+  priority                  String?
+  tags                      String    @default("")
+  followUpAt                DateTime?
+  updatedAt                 DateTime  @updatedAt
+
+  @@index([subscriptionStatus])
+  @@index([serviceStatus])
+  @@index([planId])
+  @@index([uninstalledAt])
+}
+
+model FeatureOverride {
+  id         String @id @default(cuid())
+  shop       String
+  featureKey String
+  mode       String
+
+  @@unique([shop, featureKey])
+  @@index([shop])
+}
+
+model Role {
+  id               String      @id @default(cuid())
+  name             String      @unique
+  capabilitiesJson String      @default("[]")
+  staff            StaffUser[]
+}
+
+model StaffUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  roleId       String
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  role         Role     @relation(fields: [roleId], references: [id])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  actor     String
+  action    String
+  shop      String?
+  oldValue  String?
+  newValue  String?
+  reason    String?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([shop, createdAt])
+  @@index([action, createdAt])
+}
+
+model ActivityEvent {
+  id        String   @id @default(cuid())
+  shop      String
+  type      String
+  message   String
+  payload   String   @default("{}")
+  actor     String?
+  createdAt DateTime @default(now())
+
+  @@index([shop, createdAt])
+  @@index([type])
+}
+
+model InternalNote {
+  id        String   @id @default(cuid())
+  shop      String
+  body      String
+  staffId   String
+  staffName String
+  createdAt DateTime @default(now())
+
+  @@index([shop, createdAt])
+}
+
+model Alert {
+  id           String    @id @default(cuid())
+  shop         String?
+  type         String
+  severity     String
+  status       String    @default("open")
+  message      String
+  acknowledgedAt DateTime?
+  acknowledgedBy String?
+  resolvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([shop, type])
+}
+
+model UsageCounter {
+  id        String @id @default(cuid())
+  shop      String
+  period    String
+  key       String
+  count     Int    @default(0)
+  costCents Int    @default(0)
+
+  @@unique([shop, period, key])
+  @@index([shop, period])
+}
+
+model PlatformConfig {
+  key       String   @id
+  valueJson String
+  updatedAt DateTime @updatedAt
+}
+
+model ControlLoginThrottle {
+  key         String    @id
+  failures    Int       @default(0)
+  windowStart DateTime  @default(now())
+  lockedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
+}
+
+model AnthropicStoreKey {
+  id            String    @id @default(cuid())
+  shop          String
+  name          String
+  keyPrefix     String
+  keyHash       String    @unique
+  status        String    @default("active")
+  monthlyLimit  Int?
+  dailyLimit    Int?
+  lastUsedAt    DateTime?
+  revokedAt     DateTime?
+  rotatedFromId String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([shop, status])
+  @@index([shop])
+}
+
+model AnthropicKeyUsage {
+  id        String @id @default(cuid())
+  shop      String
+  keyId     String
+  period    String
+  window    String
+  count     Int    @default(0)
+  costCents Int    @default(0)
+
+  @@unique([keyId, period, window])
+  @@index([shop, period, window])
+  @@index([shop, keyId])
+}
